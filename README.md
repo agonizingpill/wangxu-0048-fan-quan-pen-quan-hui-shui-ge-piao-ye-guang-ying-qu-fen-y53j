@@ -25,4 +25,13 @@ curl -fsS http://localhost:18627/health
 6. 08:50 局部打捞申报若超 160 g 或借另一格填写被拒。
 7. 09:00 提交 120 g 与清理后回执，主管签叶子清理完成，留两种处理证据供核看。
 
+## 同批回水格与偏振仪接法
+
+同批回水格共用一台偏振仪，竖、横通道可能整体接反。开批时以 `POST /circuits/{code}/batches/{batch}` 冻结参考样本（`batch_reference_examples` 与 `reference_digest`），该批所有格位的初判与重判都只用这份冻结参考。之后登记在同一花池的告警自动归属当前开批。
+
+- 初判：`POST /alerts/{code}/diagnosis` 按正常、反转两种接法各判一次，两路结论同类且都过原门槛（置信不低于 0.79、眩光低于 0.80）才采信为 `dual`；否则 `needs_dry_view`，强眩光或双判未过都凭原格无水照片裁定。
+- 核准：`POST /circuits/{code}/batch/orientation` 由主管提交 `orientation`（`normal`/`reversed`），可同时带 `closures` 一并签结。核准即对该批所有未结格按确认接法重判，方法记为 `confirmed`，并保留 `orientation_scores`。核准先入账时，晚到的双判记录写入 `diagnosis_voids` 作废。
+- 重判若与已有打捞回执冲突（由叶转阴影且已有 `local_recoveries`），保留回执并写入 `signing_suspensions`，暂停该格签结，直到人工核对。
+- 签结（`POST /alerts/{code}/closure`）留存当时接法 `orientation`、判分 `scores`、方法 `proof.method` 与停水凭据 `dry_view_ref` 及批次 `batch_code`；停水照片签结前已存在，签结不可回写。
+
 特征为偏振差比、近红外与红光差比、纹理及双偏振总亮度。标准化后使用 RBF SVM，每类至少 12 个审核样本，固定概率拟合随机状态。置信低于 0.79 或眩光不低于 0.80 强制无水证据，物理核确认可覆盖模型候选，清理记录后不能回写干预前无水画面。光谱标签和结论在 `signatures.py`、`closures.py` 与迁移约束定义。

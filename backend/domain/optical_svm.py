@@ -9,12 +9,16 @@ from core.errors import DomainError
 from domain.signatures import Label,features
 
 
-def fit(conn,frame):
+def fit(conn,frame,reverse=False):
     rows=conn.execute("SELECT * FROM spectral_examples ORDER BY code").fetchall()
+    return score(rows,frame,reverse)
+
+
+def score(rows,frame,reverse=False):
     if any(sum(r["class"]==label for r in rows)<12 for label in Label):
         raise DomainError(409,"Each optical class needs twelve reviewed samples")
     model=make_pipeline(StandardScaler(),SVC(kernel="rbf",C=2,probability=True,random_state=4807))
     model.fit([features(row) for row in rows],[row["class"] for row in rows])
-    values=model.predict_proba([features(frame)])[0]
-    p={str(group):float(score) for group,score in zip(model.classes_,values,strict=True)}
+    values=model.predict_proba([features(frame,reverse)])[0]
+    p={str(group):float(score_) for group,score_ in zip(model.classes_,values,strict=True)}
     return p,sha256(json.dumps(rows,sort_keys=True).encode()).hexdigest(),len(rows)

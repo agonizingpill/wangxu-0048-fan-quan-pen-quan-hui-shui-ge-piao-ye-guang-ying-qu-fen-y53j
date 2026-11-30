@@ -29,6 +29,8 @@ def add_example(conn,form):
     ).fetchone()
 
 
-def features(row):
+def features(row,reverse=False):
     v,h,red,nir=(row[key] for key in ("vertical","horizontal","red","nir"))
+    if reverse:
+        v,h=h,v
     return [(v-h)/(v+h+.02),(nir-red)/(nir+red+.02),row["roughness"],v+h]

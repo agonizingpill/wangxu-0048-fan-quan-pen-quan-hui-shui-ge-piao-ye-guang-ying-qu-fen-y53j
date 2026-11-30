@@ -1,6 +1,7 @@
 """Capture alert frames for precisely one surveyed return cell."""
 from pydantic import Field
 from core.errors import DomainError
+from domain import batches
 from domain.circuits import Ref,cell
 from domain.signatures import Signal
 
@@ -28,8 +29,9 @@ def current(conn,code):
 
 def create(conn,circuit_code,cell_code,form,actor):
     cell(conn,circuit_code,cell_code)
+    pending=batches.open_for_circuit(conn,circuit_code,lock=True)
     return conn.execute(
-        "INSERT INTO grid_alerts VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
+        "INSERT INTO grid_alerts VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING *",
         (form.code,circuit_code,cell_code,form.frame_ref,form.vertical,form.horizontal,
-         form.red,form.nir,form.roughness,form.glare,actor),
+         form.red,form.nir,form.roughness,form.glare,actor,pending and pending["code"]),
     ).fetchone()

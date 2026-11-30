@@ -2,7 +2,7 @@
 from fastapi import APIRouter,Depends
 from core.access import allow
 from core.db import transaction
-from domain.diagnoses import diagnosis,queue
+from domain.diagnoses import confirm,diagnosis,queue
 from domain.signatures import SampleInput,add_example
 
 router=APIRouter(tags=["Spectral comparison"])
@@ -18,6 +18,12 @@ def baseline(form:SampleInput,_actor=Depends(allow("admin"))):
 def model(code:str,_actor=Depends(allow("operator","admin"))):
     with transaction() as conn:
         return {"job":queue(conn,code)}
+
+
+@router.post("/alerts/{code}/diagnosis/confirm")
+def reconfirm(code:str,_actor=Depends(allow("operator","admin"))):
+    with transaction() as conn:
+        return confirm(conn,code)
 
 
 @router.get("/alerts/{code}/diagnosis")
